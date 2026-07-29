@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BPM Predictor — CIS 6005</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: #eef1f5;
+    margin: 0; padding: 32px 16px;
+    color: #1c2430;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  .sub { color: #64748b; margin-bottom: 24px; font-size: 14px; }
+  .card {
+    background: #fff; border-radius: 10px; padding: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.12);
+  }
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+  }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .range { font-weight: 400; color: #94a3b8; font-size: 11px; }
+  input {
+    width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1;
+    border-radius: 6px; font-size: 14px; font-family: inherit;
+  }
+  input:focus { outline: 2px solid #3b6ea5; border-color: transparent; }
+  .buttons { margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; }
+  button {
+    padding: 10px 20px; border: none; border-radius: 6px;
+    font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .primary { background: #3b6ea5; color: #fff; }
+  .primary:hover { background: #2f5a87; }
+  .ghost { background: #e2e8f0; color: #334155; }
+  .ghost:hover { background: #cbd5e1; }
+  #result {
+    margin-top: 24px; padding: 24px; border-radius: 8px;
+    background: #f1f5f9; text-align: center; display: none;
+  }
+  #bpm { font-size: 44px; font-weight: 700; color: #3b6ea5; }
+  #meta { font-size: 12px; color: #64748b; margin-top: 6px; }
+  #error {
+    margin-top: 16px; padding: 12px 16px; border-radius: 6px;
+    background: #fee2e2; color: #991b1b; font-size: 14px; display: none;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Beats-Per-Minute Predictor</h1>
+  <div class="sub">Artificial Neural Network (9 → 64 → 32 → 16 → 1), trained in Keras, ported to Java</div>
+
+  <div class="card">
+    <div class="grid" id="grid"></div>
+
+    <div class="buttons">
+      <button class="primary" onclick="predict()">Predict BPM</button>
+      <button class="ghost" onclick="fillMedian()">Reset to median</button>
+      <button class="ghost" onclick="fillRandom()">Random values</button>
+    </div>
+
+    <div id="error"></div>
+
+    <div id="result">
+      <div style="font-size:13px;color:#64748b;">Predicted tempo</div>
+      <div id="bpm">—</div>
+      <div id="meta"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const FEATURES = [
+  { name: "RhythmScore",               min: 0.0769,   max: 0.975,      median: 0.634680,     step: 0.0001 },
+  { name: "AudioLoudness",             min: -27.5097, max: -1.357,     median: -8.252704,    step: 0.0001 },
+  { name: "VocalContent",              min: 0.0235,   max: 0.2564,     median: 0.066431,     step: 0.0001 },
+  { name: "AcousticQuality",           min: 0.000005, max: 0.995,      median: 0.242411,     step: 0.0001 },
+  { name: "InstrumentalScore",         min: 0.000001, max: 0.869258,   median: 0.074202,     step: 0.0001 },
+  { name: "LivePerformanceLikelihood", min: 0.0243,   max: 0.599924,   median: 0.166465,     step: 0.0001 },
+  { name: "MoodScore",                 min: 0.0256,   max: 0.978,      median: 0.564756,     step: 0.0001 },
+  { name: "TrackDurationMs",           min: 63973,    max: 464723,     median: 243616.6485,  step: 1 },
+  { name: "Energy",                    min: 0.000067, max: 1.0,        median: 0.511867,     step: 0.0001 }
+];
+
+const grid = document.getElementById("grid");
+FEATURES.forEach(f => {
+  const div = document.createElement("div");
+  div.innerHTML = `<label for="${f.name}">${f.name}
+      <span class="range">(${f.min} – ${f.max})</span></label>
+    <input type="number" id="${f.name}" step="${f.step}" value="${f.median}">`;
+  grid.appendChild(div);
+});
+
+function fillMedian() {
+  FEATURES.forEach(f => document.getElementById(f.name).value = f.median);
+}
+
+function fillRandom() {
+  FEATURES.forEach(f => {
+    const v = f.min + Math.random() * (f.max - f.min);
+    document.getElementById(f.name).value = f.step === 1 ? Math.round(v) : v.toFixed(6);
+  });
+}
+
+async function predict() {
+  const errorBox = document.getElementById("error");
+  const resultBox = document.getElementById("result");
+  errorBox.style.display = "none";
+
+  const params = new URLSearchParams();
+  for (const f of FEATURES) {
+    params.append(f.name, document.getElementById(f.name).value);
+  }
+
+  try {
+    const res = await fetch("/predict", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: params.toString()
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      errorBox.textContent = data.error || "Prediction failed";
+      errorBox.style.display = "block";
+      resultBox.style.display = "none";
+      return;
+    }
+
+    document.getElementById("bpm").textContent = data.bpm.toFixed(2);
+    document.getElementById("meta").textContent =
+      "Inference time: " + data.inferenceMs.toFixed(3) + " ms";
+    resultBox.style.display = "block";
+  } catch (e) {
+    errorBox.textContent = "Could not reach the server: " + e.message;
+    errorBox.style.display = "block";
+  }
+}
+</script>
+</body>
+</html>
