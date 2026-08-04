@@ -4,23 +4,20 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Loads the ANN exported from Keras and reproduces its forward pass in Java.
- * CIS 6005 - BPM Prediction
- */
+
 public class BpmModel {
 
     private final int numFeatures;
-    private final double[] mean;    // StandardScaler means
-    private final double[] scale;   // StandardScaler standard deviations
+    private final double[] mean;
+    private final double[] scale;
     private final List<Layer> layers = new ArrayList<>();
 
     private static class Layer {
         int in;
         int out;
         String activation;
-        double[][] weights;  // [in][out]
-        double[] bias;       // [out]
+        double[][] weights;
+        double[] bias;
     }
 
     public BpmModel(String path) throws IOException {
@@ -73,20 +70,20 @@ public class BpmModel {
         return layers.size();
     }
 
-    /** Scales the raw features, then runs them through every layer. */
+
     public double predict(double[] rawFeatures) {
         if (rawFeatures.length != numFeatures) {
             throw new IllegalArgumentException(
                 "Expected " + numFeatures + " features, received " + rawFeatures.length);
         }
 
-        // Step 1: standardise, exactly as sklearn's StandardScaler does
+
         double[] x = new double[numFeatures];
         for (int i = 0; i < numFeatures; i++) {
             x[i] = (rawFeatures[i] - mean[i]) / scale[i];
         }
 
-        // Step 2: forward pass through each dense layer
+
         for (Layer layer : layers) {
             double[] y = new double[layer.out];
             for (int j = 0; j < layer.out; j++) {

@@ -14,11 +14,7 @@ import java.nio.file.Paths;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Web server exposing the ported ANN as a BPM prediction service.
- * Uses only the JDK's built-in HTTP server - no external dependencies.
- * CIS 6005 - BPM Prediction
- */
+
 public class BpmServer {
 
     private static final String[] FEATURES = {
@@ -45,7 +41,7 @@ public class BpmServer {
         System.out.println("Press Ctrl+C to stop.");
     }
 
-    /** Serves the HTML front end. */
+
     static class PageHandler implements HttpHandler {
         public void handle(HttpExchange ex) throws IOException {
             String path = ex.getRequestURI().getPath();
@@ -62,7 +58,7 @@ public class BpmServer {
         }
     }
 
-    /** Accepts nine features and returns a predicted BPM as JSON. */
+
     static class PredictHandler implements HttpHandler {
         public void handle(HttpExchange ex) throws IOException {
             if (!ex.getRequestMethod().equalsIgnoreCase("POST")) {

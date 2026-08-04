@@ -1,3 +1,30 @@
-data/ 
-venv/ 
-*.pkl 
+# ---- Data (re-download from Kaggle: Playground Series S5E9) ----
+data/
+
+# ---- Trained model binaries ----
+*.pkl
+*.h5
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+venv/
+env/
+.conda/
+
+# ---- Java ----
+*.class
+java-app/out/
+target/
+build/
+
+# ---- Windows / editor junk ----
+.$*
+*.iml
+*.bkp
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+

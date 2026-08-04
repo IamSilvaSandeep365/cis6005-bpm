@@ -1,7 +1,7 @@
 import java.io.BufferedReader;
 import java.io.FileReader;
 
-/** Checks the Java forward pass against the recorded Keras output. */
+
 public class ValidateModel {
 
     public static void main(String[] args) throws Exception {
